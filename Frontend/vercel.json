@@ -14,11 +14,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://craftmigo.onrender.com/api/:path*"
+      "destination": "https://mistrify.onrender.com/api/:path*"
     },
     {
       "source": "/socket.io/:path*",
-      "destination": "https://craftmigo.onrender.com/socket.io/:path*"
+      "destination": "https://mistrify.onrender.com/socket.io/:path*"
     },
     {
       "source": "/(.*)",
