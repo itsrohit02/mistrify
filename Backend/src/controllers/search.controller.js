@@ -27,7 +27,7 @@ export const globalSearch = asyncHandler(async (req, res) => {
 
   const verifiedWorkerIds =
     type === "all" || type === "services" || type === "workers"
-      ? await getVerifiedWorkerIds()
+      ? await getVerifiedWorkerIds({ availableOnly: true })
       : [];
   const tasks = [];
 

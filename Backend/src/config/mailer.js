@@ -35,9 +35,26 @@ export const sendPasswordResetEmail = async ({ email, name, otp }) => {
   await transporter.sendMail({
     from: process.env.SMTP_FROM || process.env.SMTP_USER,
     to: email,
-    subject: "Your CraftMIgo password reset code",
-    text: `Hi ${name},\n\nYour CraftMIgo password reset code is ${otp}.\n\nThis code expires in 15 minutes. If you did not request this, you can ignore this email.`,
-    html: `<p>Hi ${safeName},</p><p>Your CraftMIgo password reset code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 15 minutes. If you did not request this, you can ignore this email.</p>`,
+    subject: "Your Mistrify password reset code",
+    text: `Hi ${name},\n\nYour Mistrify password reset code is ${otp}.\n\nThis code expires in 15 minutes. If you did not request this, you can ignore this email.`,
+    html: `<p>Hi ${safeName},</p><p>Your Mistrify password reset code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 15 minutes. If you did not request this, you can ignore this email.</p>`,
+  });
+};
+
+export const sendPasswordChangeCodeEmail = async ({ email, name, otp }) => {
+  const transporter = getTransporter();
+  if (!transporter) {
+    throw new Error("Password change email is not configured");
+  }
+
+  const safeName = escapeHtml(name);
+
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: "Your Mistrify password change verification code",
+    text: `Hi ${name},\n\nYour Mistrify password change verification code is ${otp}.\n\nThis code expires in 15 minutes. If you did not request this, you can ignore this email.`,
+    html: `<p>Hi ${safeName},</p><p>Your Mistrify password change verification code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 15 minutes. If you did not request this, you can ignore this email.</p>`,
   });
 };
 
@@ -52,8 +69,8 @@ export const sendEmailVerificationCode = async ({ email, name, otp }) => {
   await transporter.sendMail({
     from: process.env.SMTP_FROM || process.env.SMTP_USER,
     to: email,
-    subject: "Verify your CraftMIgo email",
-    text: `Hi ${name},\n\nYour CraftMIgo email verification code is ${otp}.\n\nThis code expires in 15 minutes. If you did not create this account, you can ignore this email.`,
-    html: `<p>Hi ${safeName},</p><p>Your CraftMIgo email verification code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 15 minutes. If you did not create this account, you can ignore this email.</p>`,
+    subject: "Verify your Mistrify email",
+    text: `Hi ${name},\n\nYour Mistrify email verification code is ${otp}.\n\nThis code expires in 15 minutes. If you did not create this account, you can ignore this email.`,
+    html: `<p>Hi ${safeName},</p><p>Your Mistrify email verification code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 15 minutes. If you did not create this account, you can ignore this email.</p>`,
   });
 };

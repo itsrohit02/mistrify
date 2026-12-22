@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Camera } from "lucide-react";
@@ -6,7 +6,19 @@ import { workerService } from "../../api/worker.service";
 import { userService } from "../../api/user.service";
 import { categoryService } from "../../api/service.service";
 import { useAuthStore } from "../../store/authStore";
-import { Spinner } from "../../components/ui/States";
+import { ErrorState, Spinner } from "../../components/ui/States";
+
+const createProfileForm = (profile) => ({
+  name: profile.user?.name || "",
+  phone: profile.user?.phone || "",
+  bio: profile.bio || "",
+  skills: profile.skills?.join(", ") || "",
+  serviceAreas: profile.serviceAreas?.join(", ") || "",
+  pincodes: profile.pincodes?.join(", ") || "",
+  experienceYears: profile.experienceYears || 0,
+  categories: profile.categories?.map((category) => category._id) || [],
+  customCategory: profile.customCategory || "",
+});
 
 const WorkerEditProfilePage = () => {
   const { user, setUser } = useAuthStore();
@@ -14,30 +26,31 @@ const WorkerEditProfilePage = () => {
   const [profile, setProfile] = useState(null);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
   const [form, setForm] = useState(null);
 
-  useEffect(() => {
+  const loadProfile = useCallback(() => {
     Promise.all([workerService.getMyProfile(), categoryService.list()])
       .then(([profileRes, catRes]) => {
-        const p = profileRes.data.profile;
-        setProfile(p);
+        const nextProfile = profileRes.data.profile;
+        setProfile(nextProfile);
         setCategories(catRes.data.categories);
-        setForm({
-          name: p.user?.name || "",
-          phone: p.user?.phone || "",
-          bio: p.bio || "",
-          skills: p.skills?.join(", ") || "",
-          serviceAreas: p.serviceAreas?.join(", ") || "",
-          experienceYears: p.experienceYears || 0,
-          categories: p.categories?.map((c) => c._id) || [],
-        });
+        setForm(createProfileForm(nextProfile));
       })
-      .catch(() => toast.error("Failed to load profile"))
+      .catch((error) => setLoadError(error.response?.data?.message || "Failed to load profile."))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(loadProfile, [loadProfile]);
+
+  const retryLoadProfile = () => {
+    setLoading(true);
+    setLoadError("");
+    loadProfile();
+  };
 
   const toggleCategory = (id) => {
     setForm((f) => ({
@@ -62,13 +75,24 @@ const WorkerEditProfilePage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const otherCategory = categories.find((category) => category.slug === "other");
+    if (otherCategory && form.categories.includes(otherCategory._id) && !form.customCategory.trim()) {
+      toast.error("Enter your category");
+      return;
+    }
     setSaving(true);
     try {
-      await workerService.updateMyProfile({
+      const res = await workerService.updateMyProfile({
         ...form,
         skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
         serviceAreas: form.serviceAreas.split(",").map((s) => s.trim()).filter(Boolean),
+        pincodes: form.pincodes.split(",").map((s) => s.trim()).filter(Boolean),
+        customCategory: form.customCategory.trim(),
       });
+      setProfile(res.data.profile);
+      setForm(createProfileForm(res.data.profile));
+      if (res.data.profile.user) setUser(res.data.profile.user);
+      setEditing(false);
       toast.success("Profile updated");
     } catch (err) {
       toast.error(err.response?.data?.message || "Update failed");
@@ -77,14 +101,27 @@ const WorkerEditProfilePage = () => {
     }
   };
 
-  if (loading || !form) return <Spinner label="Loading profile..." />;
+  if (loading) return <Spinner label="Loading profile..." />;
+  if (loadError || !form || !profile) {
+    return <ErrorState message={loadError || "Profile information is unavailable."} onRetry={retryLoadProfile} />;
+  }
+
+  const otherCategory = categories.find((category) => category.slug === "other");
+  const hasOtherCategory = otherCategory && form.categories.includes(otherCategory._id);
 
   return (
     <div className="max-w-2xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-700">Worker Profile</h1>
         <div className="flex gap-3">
-          <button type="button" onClick={() => setEditing((value) => !value)} className="btn-outline">
+          <button
+            type="button"
+            onClick={() => {
+              if (editing) setForm(createProfileForm(profile));
+              setEditing((value) => !value);
+            }}
+            className="btn-outline"
+          >
             {editing ? "Cancel" : "Edit"}
           </button>
           <button type="button" onClick={() => navigate("/change-password")} className="btn-outline">Change password</button>
@@ -142,6 +179,16 @@ const WorkerEditProfilePage = () => {
               </button>
             ))}
           </div>
+          {hasOtherCategory && (
+            <input
+              required
+              disabled={!editing}
+              className="input mt-3"
+              placeholder="Enter your category"
+              value={form.customCategory}
+              onChange={(e) => setForm({ ...form, customCategory: e.target.value })}
+            />
+          )}
         </div>
 
         <div>
@@ -151,6 +198,10 @@ const WorkerEditProfilePage = () => {
         <div>
           <label className="label">Service areas (comma separated)</label>
           <input disabled={!editing} className="input" placeholder="e.g. Vaishali Nagar, Malviya Nagar" value={form.serviceAreas} onChange={(e) => setForm({ ...form, serviceAreas: e.target.value })} />
+        </div>
+        <div>
+          <label className="label">Service pincodes (comma separated)</label>
+          <input disabled={!editing} className="input" placeholder="e.g. 302020, 302021" value={form.pincodes} onChange={(e) => setForm({ ...form, pincodes: e.target.value })} />
         </div>
         <div>
           <label className="label">Years of experience</label>
@@ -168,6 +219,7 @@ const WorkerEditProfilePage = () => {
           <ProfileRow label="Categories" value={profile.categories?.map((category) => category.name).join(", ")} />
           <ProfileRow label="Skills" value={profile.skills?.join(", ")} />
           <ProfileRow label="Service areas" value={profile.serviceAreas?.join(", ")} />
+          <ProfileRow label="Service pincodes" value={profile.pincodes?.join(", ")} />
           <ProfileRow label="Experience" value={`${profile.experienceYears || 0} years`} />
         </div>
       )}

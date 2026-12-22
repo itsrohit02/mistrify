@@ -13,12 +13,12 @@ const startServer = async () => {
   await connectDB();
 
   httpServer.listen(PORT, () => {
-    console.log(`CraftMIgo API listening on port ${PORT}`);
+    console.log(`Mistrify API listening on port ${PORT}`);
   });
 };
 
 startServer().catch(() => {
-  console.error("CraftMIgo API startup failed. Check the database configuration.");
+  console.error("Mistrify API startup failed. Check the database configuration.");
   process.exitCode = 1;
   httpServer.close();
 });

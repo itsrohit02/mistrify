@@ -15,6 +15,7 @@ const WorkerSetupPage = () => {
     bio: "",
     skills: "",
     serviceAreas: "",
+    pincodes: "",
     experienceYears: "",
     categories: [],
   });
@@ -48,6 +49,7 @@ const WorkerSetupPage = () => {
         bio: form.bio,
         skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
         serviceAreas: form.serviceAreas.split(",").map((s) => s.trim()).filter(Boolean),
+        pincodes: form.pincodes.split(",").map((s) => s.trim()).filter(Boolean),
         experienceYears: Number(form.experienceYears) || 0,
         categories: form.categories,
         customCategory: hasOtherCategory ? customCategory.trim() : "",
@@ -123,6 +125,10 @@ const WorkerSetupPage = () => {
         <div>
           <label className="label">Service areas (comma separated)</label>
           <input required className="input" placeholder="e.g. Vaishali Nagar, Malviya Nagar" value={form.serviceAreas} onChange={(e) => setForm({ ...form, serviceAreas: e.target.value })} />
+        </div>
+        <div>
+          <label className="label">Service pincodes (comma separated)</label>
+          <input className="input" placeholder="e.g. 302020, 302021" value={form.pincodes} onChange={(e) => setForm({ ...form, pincodes: e.target.value })} />
         </div>
 
         <div>

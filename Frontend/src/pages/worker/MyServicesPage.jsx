@@ -1,28 +1,38 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Plus, Briefcase, Trash2 } from "lucide-react";
 import { serviceService } from "../../api/service.service";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const MyServicesPage = () => {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  const load = () => {
+  const load = useCallback(() => {
     serviceService
       .getMine()
-      .then((res) => setServices(res.data.services))
-      .catch(() => toast.error("Failed to load services"))
+      .then((res) => setServices(res.data.services || []))
+      .catch((error) => {
+        setServices([]);
+        setLoadError(error.response?.data?.message || "Failed to load services.");
+      })
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(load, [load]);
+
+  const reload = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const handleToggleActive = async (id) => {
     try {
       await serviceService.toggleActive(id);
-      load();
+      reload();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to update");
     }
@@ -33,7 +43,7 @@ const MyServicesPage = () => {
     try {
       await serviceService.remove(id);
       toast.success("Service deleted");
-      load();
+      reload();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to delete");
     }
@@ -51,6 +61,8 @@ const MyServicesPage = () => {
       <div className="mt-6">
         {loading ? (
           <Spinner label="Loading services..." />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={reload} />
         ) : services.length === 0 ? (
           <EmptyState
             icon={Briefcase}

@@ -40,7 +40,7 @@ const MobileBottomNav = () => {
   const links = isAuthenticated ? roleLinks[user?.role] || roleLinks.user : guestLinks;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-ink-100 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-6px_20px_rgba(6,59,36,0.08)] backdrop-blur md:hidden" aria-label="Mobile navigation">
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-ink-100 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-6px_20px_rgba(135,131,128,0.08)] backdrop-blur md:hidden" aria-label="Mobile navigation">
       <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
         {links.map((link) => (
           <NavLink

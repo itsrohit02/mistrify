@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ShieldCheck, Upload } from "lucide-react";
 import { workerService } from "../../api/worker.service";
-import { Spinner } from "../../components/ui/States";
+import { ErrorState, Spinner } from "../../components/ui/States";
 
 const STATUS_COPY = {
   unverified: { label: "Not submitted", tone: "bg-ink-50 text-ink-400" },
@@ -14,18 +14,25 @@ const STATUS_COPY = {
 const VerificationPage = () => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [files, setFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
-  const load = () => {
+  const load = useCallback(() => {
     workerService
       .getMyProfile()
       .then((res) => setProfile(res.data.profile))
-      .catch(() => toast.error("Failed to load"))
+      .catch((error) => setLoadError(error.response?.data?.message || "Failed to load verification status."))
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,6 +45,8 @@ const VerificationPage = () => {
       await workerService.submitVerification(formData);
       toast.success("Verification submitted for review");
       setFiles([]);
+      setLoading(true);
+      setLoadError("");
       load();
     } catch (err) {
       toast.error(err.response?.data?.message || "Submission failed");
@@ -47,8 +56,11 @@ const VerificationPage = () => {
   };
 
   if (loading) return <Spinner label="Loading..." />;
+  if (loadError || !profile) {
+    return <ErrorState message={loadError || "Worker profile is unavailable."} onRetry={retryLoad} />;
+  }
 
-  const status = STATUS_COPY[profile.verificationStatus];
+  const status = STATUS_COPY[profile.verificationStatus] || STATUS_COPY.unverified;
 
   return (
     <div className="max-w-xl">

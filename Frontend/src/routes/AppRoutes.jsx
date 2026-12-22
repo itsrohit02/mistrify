@@ -10,8 +10,6 @@ import {
   Wallet,
   Image,
   ShieldCheck,
-  Users,
-  CreditCard,
   Star,
   Bell,
   MessageSquareText,
@@ -66,6 +64,8 @@ const ConversationPage = lazy(() => import("../pages/ConversationPage"));
 const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
 const ChangePasswordPage = lazy(() => import("../pages/ChangePasswordPage"));
 const ForgotPasswordPage = lazy(() => import("../pages/ForgotPasswordPage"));
+const ForgotPasswordVerifyPage = lazy(() => import("../pages/ForgotPasswordVerifyPage"));
+const NewPasswordPage = lazy(() => import("../pages/NewPasswordPage"));
 const VerifyEmailPage = lazy(() => import("../pages/VerifyEmailPage"));
 
 const customerLinks = [
@@ -93,10 +93,7 @@ const workerLinks = [
 
 const adminLinks = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/workers", label: "Workers", icon: Briefcase },
-  { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
-  { to: "/admin/payments", label: "Payments", icon: CreditCard },
   { to: "/admin/reviews", label: "Reviews", icon: Star },
   { to: "/admin/feedback", label: "Feedback", icon: MessageSquareText },
   { to: "/admin/notifications", label: "Notifications", icon: Bell },
@@ -114,6 +111,8 @@ const AppRoutes = () => (
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/forgot-password/verify" element={<ForgotPasswordVerifyPage />} />
+      <Route path="/forgot-password/new-password" element={<NewPasswordPage mode="reset" />} />
       <Route path="/services" element={<ServicesPage />} />
       <Route path="/services/:id" element={<ServiceDetailsPage />} />
       <Route path="/workers" element={<WorkersPage />} />
@@ -127,6 +126,7 @@ const AppRoutes = () => (
       <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
       <Route path="/messages/:conversationId" element={<ProtectedRoute><ConversationPage /></ProtectedRoute>} />
       <Route path="/change-password" element={<ProtectedRoute><ChangePasswordPage /></ProtectedRoute>} />
+      <Route path="/change-password/new-password" element={<ProtectedRoute><NewPasswordPage mode="change" /></ProtectedRoute>} />
       <Route path="/bookings/:id" element={<ProtectedRoute><BookingDetailsPage /></ProtectedRoute>} />
 
       {/* Customer-only, no sidebar */}

@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Spinner } from "../components/ui/States";
 
 const HomePage = () => {
   const [query, setQuery] = useState("");
+  const [location, setLocation] = useState("");
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState("");
@@ -40,7 +41,10 @@ const HomePage = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate(`/services?q=${encodeURIComponent(query)}`);
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (location) params.set("location", location);
+    navigate(`/services${params.toString() ? `?${params.toString()}` : ""}`);
   };
 
   return (
@@ -70,6 +74,14 @@ const HomePage = () => {
                   className="w-full rounded-DEFAULT border-0 bg-white py-3 pl-11 pr-4 text-sm text-ink-900 placeholder:text-ink-400 focus:ring-2 focus:ring-amber outline-none"
                 />
               </div>
+              <input
+                type="search"
+                aria-label="Search by city, locality, or pincode"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="City, area or pincode"
+                className="w-full sm:w-48 rounded-DEFAULT border-0 bg-white py-3 px-4 text-sm text-ink-900 placeholder:text-ink-400 focus:ring-2 focus:ring-amber outline-none"
+              />
               <button type="submit" className="btn-primary py-3 px-6 shrink-0">
                 Search
               </button>
@@ -184,8 +196,8 @@ const HomePage = () => {
       <section className="bg-denim-dark">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div>
-            <h2 className="text-xl font-700 text-white">Skilled at a trade?</h2>
-            <p className="mt-1 text-sm text-white/70">Join CraftMIgo and start receiving booking requests.</p>
+            <h2 className="text-xl font-700 text-ink-900">Skilled at a trade?</h2>
+            <p className="mt-1 text-sm text-ink-900">Join Mistrify and start receiving booking requests.</p>
           </div>
           <a href="/signup?role=worker" className="btn-primary shrink-0">
             Become a Worker

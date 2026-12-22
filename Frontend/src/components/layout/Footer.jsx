@@ -6,7 +6,7 @@ const Footer = () => {
     <footer className="border-t border-ink-100 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
         <div className="col-span-2 md:col-span-1">
-          <img src={logo} alt="CraftMIgo" className="h-10 w-auto object-contain" />
+          <img src={logo} alt="Mistrify" className="h-10 w-auto object-contain" />
           <p className="mt-2 text-sm text-ink-400">
             Verified local professionals, booked in minutes.
           </p>
@@ -36,7 +36,7 @@ const Footer = () => {
         </div>
       </div>
       <div className="border-t border-ink-100 py-4 text-center text-xs text-ink-400">
-        © {new Date().getFullYear()} CraftMIgo. All rights reserved.
+        © {new Date().getFullYear()} Mistrify. All rights reserved.
       </div>
     </footer>
   );

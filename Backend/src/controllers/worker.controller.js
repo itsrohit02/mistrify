@@ -7,6 +7,15 @@ import User from "../models/user.model.js";
 import Review from "../models/review.model.js";
 import { uploadBufferToCloudinary, deleteFromCloudinary } from "../utils/uploadToCloudinary.js";
 import { getVerifiedWorkerIds } from "../services/service.service.js";
+import {
+  matchWorkerLocation,
+  normalizePincodes,
+  normalizeServiceAreas,
+  parseLocationQuery,
+  rankWorkersByLocation,
+} from "../services/location.service.js";
+import LocationAlert from "../models/locationAlert.model.js";
+import { createNotification } from "../services/notification.service.js";
 
 // GET /api/workers/me -> the logged-in worker's own profile
 export const getMyWorkerProfile = asyncHandler(async (req, res) => {
@@ -21,7 +30,7 @@ export const getMyWorkerProfile = asyncHandler(async (req, res) => {
 
 // PATCH /api/workers/me -> setup / edit worker profile
 export const updateMyWorkerProfile = asyncHandler(async (req, res) => {
-  const { bio, skills, categories, customCategory, serviceAreas, experienceYears, name, phone, address } = req.body;
+  const { bio, skills, categories, customCategory, serviceAreas, pincodes, experienceYears, name, phone, address } = req.body;
 
   const profile = await WorkerProfile.findOne({ user: req.user._id });
   if (!profile) throw new ApiError(404, "Worker profile not found");
@@ -30,7 +39,8 @@ export const updateMyWorkerProfile = asyncHandler(async (req, res) => {
   if (skills !== undefined) profile.skills = skills;
   if (categories !== undefined) profile.categories = categories;
   if (customCategory !== undefined) profile.customCategory = customCategory.trim();
-  if (serviceAreas !== undefined) profile.serviceAreas = serviceAreas;
+  if (serviceAreas !== undefined) profile.serviceAreas = normalizeServiceAreas(serviceAreas);
+  if (pincodes !== undefined) profile.pincodes = normalizePincodes(pincodes);
   if (experienceYears !== undefined) profile.experienceYears = experienceYears;
 
   const hasCoreInfo =
@@ -55,6 +65,27 @@ export const updateMyWorkerProfile = asyncHandler(async (req, res) => {
   const updated = await WorkerProfile.findOne({ user: req.user._id })
     .populate("categories", "name slug icon")
     .populate("user", "name email phone avatar address");
+
+  const activeAlerts = await LocationAlert.find({ isActive: true });
+  for (const alert of activeAlerts) {
+    const locationMatch = matchWorkerLocation(updated, {
+      location: alert.location,
+      city: alert.city,
+      area: alert.area,
+      pincode: alert.pincode,
+    });
+    if (locationMatch.matchType !== "none") {
+      await createNotification({
+        recipient: alert.recipient,
+        type: "location_worker_available",
+        title: "A worker is available near you",
+        body: `A worker now covers ${alert.location || alert.area || alert.city || alert.pincode}.`,
+        link: "/workers",
+      });
+      alert.isActive = false;
+      await alert.save();
+    }
+  }
 
   return res.status(200).json(new ApiResponse(200, { profile: updated }, "Worker profile updated"));
 });
@@ -163,9 +194,9 @@ export const getPublicWorkerProfile = asyncHandler(async (req, res) => {
 
 // GET /api/workers -> search/list workers (for customers)
 export const listWorkers = asyncHandler(async (req, res) => {
-  const { category, area, minRating } = req.query;
+  const { category, area, city, pincode, location, minRating, expand } = req.query;
   const pagination = parsePagination(req.query, { defaultLimit: 12, maxLimit: 50 });
-  const verifiedWorkerIds = await getVerifiedWorkerIds();
+  const verifiedWorkerIds = await getVerifiedWorkerIds({ availableOnly: true });
 
   const filter = {
     user: { $in: verifiedWorkerIds },
@@ -174,24 +205,44 @@ export const listWorkers = asyncHandler(async (req, res) => {
     verificationStatus: "verified",
   };
   if (category) filter.categories = category;
-  if (area) filter.serviceAreas = { $regex: area, $options: "i" };
   if (minRating) filter.ratingAverage = { $gte: Number(minRating) };
 
-  const [workers, total] = await Promise.all([
+  const [profiles, total] = await Promise.all([
     WorkerProfile.find(filter)
       .select("-verificationDocs -verificationNote -totalEarnings -isBlocked")
       .populate("categories", "name slug")
       .populate("user", "name avatar")
-      .sort({ ratingAverage: -1 })
-      .skip(pagination.skip)
-      .limit(pagination.limit),
+      .sort({ ratingAverage: -1 }),
     WorkerProfile.countDocuments(filter),
   ]);
+
+  const locationQuery = parseLocationQuery({ location, city, area, pincode });
+  const hasLocation = Boolean(locationQuery.location || locationQuery.city || locationQuery.area || locationQuery.pincode);
+  const ranked = hasLocation
+    ? rankWorkersByLocation(profiles, locationQuery)
+    : profiles.map((profile) => ({ profile, locationMatch: { matchType: "exact", priority: 0 } }));
+  const exact = ranked.filter(({ locationMatch }) => locationMatch.matchType === "exact");
+  const nearby = expand !== "false" ? ranked.filter(({ locationMatch }) => locationMatch.matchType === "nearby") : [];
+  const pagedExact = exact.slice(pagination.skip, pagination.skip + pagination.limit);
+  const pagedNearby = nearby.slice(pagination.skip, pagination.skip + pagination.limit);
+  const workers = pagedExact.map(({ profile }) => profile);
+  const nearbyWorkers = pagedNearby.map(({ profile }) => profile);
+  const locationCount = exact.length + nearby.length;
 
   return res.status(200).json(
     new ApiResponse(
       200,
-      { workers, total, page: pagination.page, pages: Math.ceil(total / pagination.limit) },
+      {
+        workers,
+        nearbyWorkers,
+        exactWorkers: workers,
+        exactCount: exact.length,
+        nearbyCount: nearby.length,
+        total: hasLocation ? locationCount : total,
+        page: pagination.page,
+        pages: Math.ceil((hasLocation ? locationCount : total) / pagination.limit),
+        locationMatch: hasLocation ? "exact_or_nearby" : "all",
+      },
       "Workers fetched"
     )
   );

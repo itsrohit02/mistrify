@@ -1,26 +1,37 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Star } from "lucide-react";
-import { toast } from "sonner";
 import { reviewService } from "../../api/misc.service";
 import { useAuthStore } from "../../store/authStore";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const WorkerReviewsPage = () => {
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?._id);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  useEffect(() => {
-    if (!user?._id) return;
-
+  const load = useCallback(() => {
     reviewService
-      .getWorkerReviews(user._id)
-      .then((response) => setReviews(response.data.reviews))
-      .catch(() => toast.error("Failed to load reviews"))
+      .getWorkerReviews(userId)
+      .then((response) => setReviews(response.data.reviews || []))
+      .catch((error) => {
+        setReviews([]);
+        setLoadError(error.response?.data?.message || "Failed to load reviews.");
+      })
       .finally(() => setLoading(false));
-  }, [user?._id]);
+  }, [userId]);
 
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
+
+  if (!userId) return <ErrorState message="Worker account is unavailable." />;
   if (loading) return <Spinner label="Loading reviews..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={retryLoad} />;
 
   const average = reviews.length
     ? (reviews.reduce((total, review) => total + review.rating, 0) / reviews.length).toFixed(1)

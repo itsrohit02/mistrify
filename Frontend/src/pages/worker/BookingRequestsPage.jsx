@@ -1,26 +1,36 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ClipboardList } from "lucide-react";
 import { bookingService } from "../../api/booking.service";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const BookingRequestsPage = () => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [actingId, setActingId] = useState(null);
   const navigate = useNavigate();
 
-  const load = () => {
+  const load = useCallback(() => {
     bookingService
       .getWorkerBookings({ status: "pending" })
-      .then((res) => setRequests(res.data.bookings))
-      .catch(() => toast.error("Failed to load requests"))
+      .then((res) => setRequests(res.data.bookings || []))
+      .catch((error) => {
+        setRequests([]);
+        setLoadError(error.response?.data?.message || "Failed to load booking requests.");
+      })
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const handleAccept = async (id) => {
     setActingId(id);
@@ -40,6 +50,8 @@ const BookingRequestsPage = () => {
     try {
       await bookingService.reject(id);
       toast.success("Booking rejected");
+      setLoading(true);
+      setLoadError("");
       load();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to reject");
@@ -55,6 +67,8 @@ const BookingRequestsPage = () => {
       <div className="mt-6">
         {loading ? (
           <Spinner label="Loading requests..." />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={retryLoad} />
         ) : requests.length === 0 ? (
           <EmptyState icon={ClipboardList} title="No booking requests right now." />
         ) : (

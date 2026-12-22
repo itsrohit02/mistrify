@@ -1,4 +1,4 @@
-import Booking, { BOOKING_STATUSES } from "../models/booking.model.js";
+import { BOOKING_STATUSES } from "../models/booking.model.js";
 import ApiError from "../utils/ApiError.js";
 
 // Defines which transitions are legal and who can perform them

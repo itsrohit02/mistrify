@@ -78,6 +78,11 @@ const BookServicePage = () => {
         </p>
       </div>
 
+      {!service.workerIsAvailable ? (
+        <div className="mt-6 rounded-lg border border-ink-100 bg-white p-4 text-sm text-ink-600">
+          This worker is currently unavailable for new bookings.
+        </div>
+      ) : (
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -104,6 +109,7 @@ const BookServicePage = () => {
           {submitting ? "Booking..." : "Confirm Booking"}
         </button>
       </form>
+        )}
     </div>
   );
 };

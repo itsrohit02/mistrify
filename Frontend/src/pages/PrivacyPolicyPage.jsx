@@ -2,15 +2,15 @@ import { Link } from "react-router-dom";
 
 const PrivacyPolicyPage = () => (
   <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-dark">CraftMIgo policies</p>
+    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-dark">Mistrify policies</p>
     <h1 className="mt-3 text-3xl font-700 text-ink-900">Privacy policy</h1>
     <p className="mt-2 text-sm text-ink-400">Last updated: October 15, 2026</p>
 
-    <div className="prose-craftmigo mt-8 space-y-7 text-sm leading-7 text-ink-600">
+    <div className="prose-mistrify mt-8 space-y-7 text-sm leading-7 text-ink-600">
       <section>
         <h2>Information we handle</h2>
         <p>
-          CraftMIgo processes information needed to operate the local-services marketplace. Depending on how you use
+          Mistrify processes information needed to operate the local-services marketplace. Depending on how you use
           the service, this may include your name, email address, phone number, account role, profile and avatar,
           service address and booking details, messages, reviews, and account activity.
         </p>
@@ -46,7 +46,7 @@ const PrivacyPolicyPage = () => (
           participants see the details needed to arrange a service.
         </p>
         <p>
-          We do not describe payment information as being processed by a payment gateway: CraftMIgo does not
+          We do not describe payment information as being processed by a payment gateway: Mistrify does not
           currently integrate a live payment provider.
         </p>
       </section>

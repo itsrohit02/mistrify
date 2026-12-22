@@ -3,12 +3,14 @@ import { toast } from "sonner";
 import { Briefcase, ShieldCheck } from "lucide-react";
 import { adminService } from "../../api/misc.service";
 import { Spinner, EmptyState } from "../../components/ui/States";
+import { useSearchParams } from "react-router-dom";
 
 const AdminWorkersPage = () => {
   const [workers, setWorkers] = useState([]);
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("pending");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") === "all" ? "all" : "pending";
 
   const load = () => {
     Promise.all([adminService.listUsers({ role: "worker" }), adminService.listPendingVerifications()])
@@ -50,10 +52,10 @@ const AdminWorkersPage = () => {
       <h1 className="text-2xl font-700">Workers</h1>
 
       <div className="mt-5 flex gap-2">
-        <button onClick={() => setTab("pending")} className={`rounded-full px-3.5 py-1.5 text-xs font-medium border ${tab === "pending" ? "bg-ink-900 text-white border-ink-900" : "border-ink-100 text-ink-600"}`}>
+        <button onClick={() => setSearchParams({ tab: "pending" })} className={`rounded-full px-3.5 py-1.5 text-xs font-medium border ${tab === "pending" ? "bg-ink-900 text-white border-ink-900" : "border-ink-100 text-ink-600"}`}>
           Pending Verification ({pending.length})
         </button>
-        <button onClick={() => setTab("all")} className={`rounded-full px-3.5 py-1.5 text-xs font-medium border ${tab === "all" ? "bg-ink-900 text-white border-ink-900" : "border-ink-100 text-ink-600"}`}>
+        <button onClick={() => setSearchParams({ tab: "all" })} className={`rounded-full px-3.5 py-1.5 text-xs font-medium border ${tab === "all" ? "bg-ink-900 text-white border-ink-900" : "border-ink-100 text-ink-600"}`}>
           All Workers
         </button>
       </div>

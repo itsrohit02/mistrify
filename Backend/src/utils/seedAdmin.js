@@ -46,7 +46,7 @@ const run = async () => {
       await mongoose.disconnect();
       process.exit(1);
     }
-    await User.create({ name: name || "CraftMIgo Admin", email, password, role: "admin" });
+    await User.create({ name: name || "Mistrify Admin", email, password, role: "admin" });
     console.log(`Admin account created for ${email}`);
   }
 

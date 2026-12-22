@@ -6,7 +6,11 @@ import ApiResponse from "../utils/ApiResponse.js";
 import User from "../models/user.model.js";
 import WorkerProfile from "../models/workerProfile.model.js";
 import validator from "validator";
-import { sendEmailVerificationCode, sendPasswordResetEmail } from "../config/mailer.js";
+import {
+  sendEmailVerificationCode,
+  sendPasswordChangeCodeEmail,
+  sendPasswordResetEmail,
+} from "../config/mailer.js";
 import {
   registerUser,
   loginWithCredentials,
@@ -165,7 +169,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
   let decoded;
   try {
     decoded = jwt.verify(incomingRefreshToken, process.env.JWT_REFRESH_SECRET);
-  } catch (err) {
+  } catch {
     throw new ApiError(401, "Invalid or expired refresh token");
   }
 
@@ -189,11 +193,70 @@ export const getCurrentUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { user: req.user }, "Current user fetched"));
 });
 
-export const changePassword = asyncHandler(async (req, res) => {
-  const { oldPassword, newPassword, confirmPassword } = req.body;
+export const requestAuthenticatedPasswordChangeCode = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  if (!user) throw new ApiError(404, "User not found");
 
-  if (!oldPassword || !newPassword || !confirmPassword) {
-    throw new ApiError(400, "Old password, new password and confirmation are required");
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  user.passwordChangeCode = crypto.createHash("sha256").update(otp).digest("hex");
+  user.passwordChangeCodeExpires = new Date(Date.now() + 15 * 60 * 1000);
+  user.passwordChangeToken = undefined;
+  user.passwordChangeExpires = undefined;
+  await user.save({ validateBeforeSave: false });
+
+  try {
+    await sendPasswordChangeCodeEmail({ email: user.email, name: user.name, otp });
+  } catch (error) {
+    user.passwordChangeCode = undefined;
+    user.passwordChangeCodeExpires = undefined;
+    await user.save({ validateBeforeSave: false });
+    console.error("Password change code delivery failed:", error.code || "SMTP error");
+    throw new ApiError(503, "Verification email could not be sent. Please try again later.");
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, null, "Verification code sent to your registered email"));
+});
+
+export const verifyAuthenticatedPasswordChangeCode = asyncHandler(async (req, res) => {
+  const { otp } = req.body;
+  if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
+    throw new ApiError(400, "Verification code must be 6 digits");
+  }
+
+  const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
+  const user = await User.findOne({
+    _id: req.user._id,
+    passwordChangeCode: otpHash,
+    passwordChangeCodeExpires: { $gt: new Date() },
+  }).select("+passwordChangeCode +passwordChangeCodeExpires");
+
+  if (!user) throw new ApiError(400, "The verification code is invalid or expired");
+
+  const verificationToken = crypto.randomBytes(32).toString("hex");
+  user.passwordChangeCode = undefined;
+  user.passwordChangeCodeExpires = undefined;
+  user.passwordChangeToken = crypto.createHash("sha256").update(verificationToken).digest("hex");
+  user.passwordChangeExpires = new Date(Date.now() + 10 * 60 * 1000);
+  await user.save({ validateBeforeSave: false });
+
+  return res.status(200).json(
+    new ApiResponse(200, { verificationToken }, "Verification successful")
+  );
+});
+
+export const completeAuthenticatedPasswordChange = asyncHandler(async (req, res) => {
+  const { verificationToken, newPassword, confirmPassword } = req.body;
+  if (
+    typeof verificationToken !== "string" ||
+    typeof newPassword !== "string" ||
+    typeof confirmPassword !== "string" ||
+    !verificationToken ||
+    !newPassword ||
+    !confirmPassword
+  ) {
+    throw new ApiError(400, "Verification and new password fields are required");
   }
   if (newPassword.length < 6) {
     throw new ApiError(400, "New password must be at least 6 characters");
@@ -202,22 +265,24 @@ export const changePassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, "New password and confirmation do not match");
   }
 
-  const user = await User.findById(req.user._id).select("+password");
-  if (!user) throw new ApiError(404, "User not found");
+  const verificationTokenHash = crypto.createHash("sha256").update(verificationToken).digest("hex");
+  const user = await User.findOne({
+    _id: req.user._id,
+    passwordChangeToken: verificationTokenHash,
+    passwordChangeExpires: { $gt: new Date() },
+  }).select("+password +passwordChangeToken +passwordChangeExpires");
 
-  const isCurrentPassword = await user.isPasswordCorrect(oldPassword);
-  if (!isCurrentPassword) {
-    throw new ApiError(401, "Old password is incorrect");
-  }
-  if (oldPassword === newPassword) {
-    throw new ApiError(400, "New password must be different from the old password");
+  if (!user) throw new ApiError(400, "Password verification has expired. Request a new code.");
+  if (await user.isPasswordCorrect(newPassword)) {
+    throw new ApiError(400, "New password must be different from your current password");
   }
 
   user.password = newPassword;
+  user.passwordChangeToken = undefined;
+  user.passwordChangeExpires = undefined;
   await user.save();
 
   const { accessToken, refreshToken } = await generateTokens(user._id);
-
   return res
     .status(200)
     .cookie("accessToken", accessToken, tokenCookieOptions(accessToken))
@@ -234,13 +299,17 @@ export const requestPasswordReset = asyncHandler(async (req, res) => {
     const otp = crypto.randomInt(100000, 1000000).toString();
     user.resetPasswordToken = crypto.createHash("sha256").update(otp).digest("hex");
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+    user.resetPasswordVerificationToken = undefined;
+    user.resetPasswordVerificationExpires = undefined;
     await user.save({ validateBeforeSave: false });
 
     try {
       await sendPasswordResetEmail({ email: user.email, name: user.name, otp });
-    } catch (error) {
+    } catch {
       user.resetPasswordToken = undefined;
       user.resetPasswordExpires = undefined;
+      user.resetPasswordVerificationToken = undefined;
+      user.resetPasswordVerificationExpires = undefined;
       await user.save({ validateBeforeSave: false });
       throw new ApiError(503, "Password reset email could not be sent. Please try again later.");
     }
@@ -251,22 +320,46 @@ export const requestPasswordReset = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, null, "If an account exists for that email, a reset code has been sent"));
 });
 
-export const resetPassword = asyncHandler(async (req, res) => {
+export const verifyPasswordResetCode = asyncHandler(async (req, res) => {
   const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
-  const { otp, newPassword, confirmPassword } = req.body;
+  const { otp } = req.body;
+  if (!email || typeof otp !== "string") {
+    throw new ApiError(400, "Email and reset code are required");
+  }
+  if (!/^\d{6}$/.test(otp)) throw new ApiError(400, "Reset code must be 6 digits");
+
+  const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
+  const user = await User.findOne({
+    email,
+    resetPasswordToken: otpHash,
+    resetPasswordExpires: { $gt: new Date() },
+  }).select("+resetPasswordToken +resetPasswordExpires");
+
+  if (!user) throw new ApiError(400, "The reset code is invalid or expired");
+
+  const verificationToken = crypto.randomBytes(32).toString("hex");
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpires = undefined;
+  user.resetPasswordVerificationToken = crypto.createHash("sha256").update(verificationToken).digest("hex");
+  user.resetPasswordVerificationExpires = new Date(Date.now() + 10 * 60 * 1000);
+  await user.save({ validateBeforeSave: false });
+
+  return res.status(200).json(
+    new ApiResponse(200, { verificationToken }, "Reset code verified")
+  );
+});
+
+export const completePasswordReset = asyncHandler(async (req, res) => {
+  const { verificationToken, newPassword, confirmPassword } = req.body;
   if (
-    !email ||
-    typeof otp !== "string" ||
+    typeof verificationToken !== "string" ||
     typeof newPassword !== "string" ||
     typeof confirmPassword !== "string" ||
-    !otp ||
+    !verificationToken ||
     !newPassword ||
     !confirmPassword
   ) {
-    throw new ApiError(400, "Email, reset code, new password and confirmation are required");
-  }
-  if (!/^\d{6}$/.test(otp)) {
-    throw new ApiError(400, "Reset code must be 6 digits");
+    throw new ApiError(400, "Verification and new password fields are required");
   }
   if (newPassword.length < 6) {
     throw new ApiError(400, "New password must be at least 6 characters");
@@ -275,19 +368,20 @@ export const resetPassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, "New password and confirmation do not match");
   }
 
-  const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
+  const verificationTokenHash = crypto.createHash("sha256").update(verificationToken).digest("hex");
   const user = await User.findOne({
-    email,
-    resetPasswordToken: otpHash,
-    resetPasswordExpires: { $gt: new Date() },
-  }).select("+password +resetPasswordToken +resetPasswordExpires");
+    resetPasswordVerificationToken: verificationTokenHash,
+    resetPasswordVerificationExpires: { $gt: new Date() },
+  }).select("+resetPasswordVerificationToken +resetPasswordVerificationExpires");
 
-  if (!user) throw new ApiError(400, "The reset code is invalid or expired");
+  if (!user) throw new ApiError(400, "Password reset verification has expired. Request a new code.");
 
   user.password = newPassword;
   user.refreshToken = undefined;
   user.resetPasswordToken = undefined;
   user.resetPasswordExpires = undefined;
+  user.resetPasswordVerificationToken = undefined;
+  user.resetPasswordVerificationExpires = undefined;
   await user.save();
 
   return res.status(200).json(new ApiResponse(200, null, "Password reset successfully"));

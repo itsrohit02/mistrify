@@ -22,6 +22,7 @@ const workerProfileSchema = new mongoose.Schema(
     categories: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }],
     customCategory: { type: String, trim: true, default: "" },
     serviceAreas: [{ type: String, trim: true }],
+    pincodes: [{ type: String, trim: true }],
     experienceYears: { type: Number, default: 0 },
     isAvailable: { type: Boolean, default: true },
     availabilityChangedAt: { type: Date, default: Date.now },

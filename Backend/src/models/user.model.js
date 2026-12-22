@@ -48,6 +48,12 @@ const userSchema = new mongoose.Schema(
     refreshToken: { type: String, select: false },
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
+    resetPasswordVerificationToken: { type: String, select: false },
+    resetPasswordVerificationExpires: { type: Date, select: false },
+    passwordChangeCode: { type: String, select: false },
+    passwordChangeCodeExpires: { type: Date, select: false },
+    passwordChangeToken: { type: String, select: false },
+    passwordChangeExpires: { type: Date, select: false },
   },
   { timestamps: true }
 );

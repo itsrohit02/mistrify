@@ -113,6 +113,7 @@ const WorkerProfilePage = () => {
           {profile.serviceAreas?.length > 0 && (
             <p className="mt-1 flex items-center gap-1 text-sm text-ink-400">
               <MapPin size={14} /> {profile.serviceAreas.join(", ")}
+              {profile.pincodes?.length > 0 && ` · Pincodes: ${profile.pincodes.join(", ")}`}
             </p>
           )}
 
@@ -146,7 +147,7 @@ const WorkerProfilePage = () => {
                 {services.map((s) => (
                   <div key={s._id} className="flex min-w-0 flex-col">
                     <ServiceCard service={s} />
-                    {!isOwnProfile && (!isAuthenticated || ['user', 'worker'].includes(user?.role)) && (
+                    {!isOwnProfile && profile.isAvailable && (!isAuthenticated || ['user', 'worker'].includes(user?.role)) && (
                       <button type="button" onClick={() => handleBook(s._id)} className="btn-primary mt-2 w-full">
                         Book now
                       </button>

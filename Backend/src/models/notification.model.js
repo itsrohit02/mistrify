@@ -19,6 +19,7 @@ const notificationSchema = new mongoose.Schema(
         "message_request_accepted",
         "verification_result",
         "review_received",
+        "location_worker_available",
         "general",
       ],
       required: true,

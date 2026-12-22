@@ -54,6 +54,24 @@ export const passwordResetEmailLimiter = createRateLimiter(60 * 60 * 1000, 5, {
   message: { ...rateLimitResponse, message: "Too many password reset attempts for this email. Try again later." },
 });
 
+const authenticatedUserKey = (req) =>
+  req.user?._id ? `user:${req.user._id}` : `ip:${ipKeyGenerator(req.ip)}`;
+
+export const passwordChangeCodeRequestLimiter = createRateLimiter(60 * 60 * 1000, 3, {
+  keyGenerator: authenticatedUserKey,
+  message: { ...rateLimitResponse, message: "Too many password verification code requests. Try again later." },
+});
+
+export const passwordChangeCodeVerifyLimiter = createRateLimiter(60 * 60 * 1000, 10, {
+  keyGenerator: authenticatedUserKey,
+  message: { ...rateLimitResponse, message: "Too many password verification attempts. Try again later." },
+});
+
+export const passwordChangeCompleteLimiter = createRateLimiter(60 * 60 * 1000, 5, {
+  keyGenerator: authenticatedUserKey,
+  message: { ...rateLimitResponse, message: "Too many password change attempts. Try again later." },
+});
+
 export const refreshTokenLimiter = createRateLimiter(15 * 60 * 1000, 30, {
   message: { ...rateLimitResponse, message: "Too many token refresh requests. Try again later." },
 });

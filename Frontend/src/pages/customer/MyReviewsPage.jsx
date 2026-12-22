@@ -1,23 +1,32 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
-import { toast } from "sonner";
 import { reviewService } from "../../api/misc.service";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const MyReviewsPage = () => {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  useEffect(() => {
+  const load = useCallback(() => {
     reviewService
       .getMine()
-      .then((res) => setReviews(res.data.reviews))
-      .catch(() => toast.error("Failed to load review history"))
+      .then((res) => setReviews(res.data.reviews || []))
+      .catch((error) => setLoadError(error.response?.data?.message || "Failed to load review history."))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
+
   if (loading) return <Spinner label="Loading your reviews..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={retryLoad} />;
 
   return (
     <div>

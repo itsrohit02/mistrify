@@ -1,7 +1,7 @@
 {
-  "name": "craftmigo-backend",
+  "name": "mistrify-backend",
   "version": "1.0.0",
-  "description": "CraftMIgo - Local Service Marketplace API",
+  "description": "Mistrify - Local Service Marketplace API",
   "main": "src/server.js",
   "type": "module",
   "scripts": {

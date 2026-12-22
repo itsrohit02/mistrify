@@ -2,15 +2,15 @@ import { Link } from "react-router-dom";
 
 const TermsOfServicePage = () => (
   <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-dark">CraftMIgo policies</p>
+    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-dark">Mistrify policies</p>
     <h1 className="mt-3 text-3xl font-700 text-ink-900">Terms of service</h1>
     <p className="mt-2 text-sm text-ink-400">Last updated: October 15, 2026</p>
 
-    <div className="prose-craftmigo mt-8 space-y-7 text-sm leading-7 text-ink-600">
+    <div className="prose-mistrify mt-8 space-y-7 text-sm leading-7 text-ink-600">
       <section>
-        <h2>Using CraftMIgo</h2>
+        <h2>Using Mistrify</h2>
         <p>
-          CraftMIgo provides a platform for customers to discover local service workers and manage service requests.
+          Mistrify provides a platform for customers to discover local service workers and manage service requests.
           By using the platform, you agree to provide accurate account information, keep your credentials secure,
           and use the service lawfully and respectfully.
         </p>
@@ -38,8 +38,8 @@ const TermsOfServicePage = () => (
           changes or cancellation through the available platform features.
         </p>
         <p>
-          CraftMIgo does not currently integrate a live payment gateway. A payment status displayed in the app
-          should not be treated as proof of a real-world payment processed by CraftMIgo.
+          Mistrify does not currently integrate a live payment gateway. A payment status displayed in the app
+          should not be treated as proof of a real-world payment processed by Mistrify.
         </p>
       </section>
 
@@ -47,7 +47,7 @@ const TermsOfServicePage = () => (
         <h2>Profiles, reviews, and verification</h2>
         <p>
           Users are responsible for content they submit, including service descriptions, portfolio images, messages,
-          and reviews. Reviews should reflect genuine experiences. CraftMIgo may moderate or hide content that
+          and reviews. Reviews should reflect genuine experiences. Mistrify may moderate or hide content that
           violates these terms.
         </p>
         <p>
@@ -61,7 +61,7 @@ const TermsOfServicePage = () => (
         <h2>Platform availability and responsibility</h2>
         <p>
           We work to keep the platform available and useful, but features may change or be temporarily unavailable.
-          CraftMIgo helps users connect; customers and workers remain responsible for agreeing on and carrying out
+          Mistrify helps users connect; customers and workers remain responsible for agreeing on and carrying out
           the actual service.
         </p>
       </section>

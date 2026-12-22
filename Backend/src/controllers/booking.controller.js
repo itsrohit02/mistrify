@@ -11,6 +11,7 @@ import { applyStatusChange } from "../services/booking.service.js";
 import { createNotification } from "../services/notification.service.js";
 import { emitToUser } from "../config/socket.js";
 import { isWorkerBookable } from "../services/workerAccess.service.js";
+import { matchWorkerLocation } from "../services/location.service.js";
 
 // POST /api/bookings  (customer creates a booking)
 export const createBooking = asyncHandler(async (req, res) => {
@@ -65,6 +66,14 @@ export const createBooking = asyncHandler(async (req, res) => {
   ]);
   if (!isWorkerBookable(workerProfile, eligibleWorker)) {
     throw new ApiError(400, "This worker is currently unavailable for new bookings");
+  }
+  const locationMatch = matchWorkerLocation(workerProfile, {
+    location: normalizedAddress.city,
+    city: normalizedAddress.city,
+    pincode: normalizedAddress.pincode,
+  });
+  if (locationMatch.matchType !== "exact") {
+    throw new ApiError(400, "This worker does not serve your location.");
   }
 
   const price = Number(service.pricing?.amount);

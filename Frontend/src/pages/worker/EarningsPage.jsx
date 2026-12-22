@@ -1,25 +1,40 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
 import { bookingService } from "../../api/booking.service";
 import { workerService } from "../../api/worker.service";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const EarningsPage = () => {
   const [profile, setProfile] = useState(null);
   const [paidBookings, setPaidBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  useEffect(() => {
-    Promise.all([workerService.getMyProfile(), bookingService.getWorkerBookings({ status: "paid" })])
+  const load = useCallback(() => {
+    Promise.all([
+      workerService.getMyProfile(),
+      bookingService.getWorkerBookings({ status: "paid" }),
+    ])
       .then(([profileRes, bookingsRes]) => {
         setProfile(profileRes.data.profile);
         setPaidBookings(bookingsRes.data.bookings);
       })
-      .catch(() => {})
+      .catch((error) => setLoadError(error.response?.data?.message || "Failed to load earnings."))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
+
   if (loading) return <Spinner label="Loading earnings..." />;
+  if (loadError || !profile) {
+    return <ErrorState message={loadError || "Earnings are unavailable."} onRetry={retryLoad} />;
+  }
 
   return (
     <div>

@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { X } from "lucide-react";
 import { serviceService, categoryService } from "../../api/service.service";
-import { Spinner } from "../../components/ui/States";
+import { ErrorState, Spinner } from "../../components/ui/States";
 
 const AddServicePage = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(isEdit);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [existingImages, setExistingImages] = useState([]);
   const [newFiles, setNewFiles] = useState([]);
@@ -25,25 +26,38 @@ const AddServicePage = () => {
     tags: "",
   });
 
-  useEffect(() => {
-    categoryService.list().then((res) => setCategories(res.data.categories)).catch(() => {});
-    if (isEdit) {
-      serviceService.getById(id).then((res) => {
-        const s = res.data.service;
-        setForm({
-          title: s.title,
-          category: s.category?._id,
-          description: s.description,
-          pricingType: s.pricing.type,
-          amount: s.pricing.amount,
-          durationMinutes: s.durationMinutes,
-          tags: s.tags?.join(", ") || "",
-        });
-        setExistingImages(s.images);
-        setLoading(false);
-      });
-    }
+  const load = useCallback(() => {
+    Promise.all([
+      categoryService.list(),
+      isEdit ? serviceService.getById(id) : Promise.resolve(null),
+    ])
+      .then(([categoryRes, serviceRes]) => {
+        setCategories(categoryRes.data.categories);
+        if (serviceRes) {
+          const service = serviceRes.data.service;
+          setForm({
+            title: service.title,
+            category: service.category?._id,
+            description: service.description,
+            pricingType: service.pricing.type,
+            amount: service.pricing.amount,
+            durationMinutes: service.durationMinutes,
+            tags: service.tags?.join(", ") || "",
+          });
+          setExistingImages(service.images);
+        }
+      })
+      .catch((error) => setLoadError(error.response?.data?.message || "Failed to load service form."))
+      .finally(() => setLoading(false));
   }, [id, isEdit]);
+
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const handleRemoveExistingImage = async (publicId) => {
     try {
@@ -78,6 +92,7 @@ const AddServicePage = () => {
   };
 
   if (loading) return <Spinner label="Loading service..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={retryLoad} />;
 
   return (
     <div className="max-w-2xl">

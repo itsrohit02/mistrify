@@ -1,30 +1,37 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { userService } from "../../api/user.service";
 import ServiceCard from "../../components/ServiceCard";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 import { Link } from "react-router-dom";
 
 const FavoritesPage = () => {
   const [favorites, setFavorites] = useState({ services: [], workers: [] });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState("services");
 
-  const load = () => {
+  const load = useCallback(() => {
     userService
       .getFavorites()
       .then((res) => setFavorites(res.data.favorites))
-      .catch(() => toast.error("Failed to load favorites"))
+      .catch((error) => setLoadError(error.response?.data?.message || "Failed to load favorites."))
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(load, [load]);
+
+  const reload = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const handleRemoveWorker = async (workerId) => {
     try {
       await userService.removeFavoriteWorker(workerId);
-      load();
+      reload();
     } catch {
       toast.error("Failed to remove");
     }
@@ -33,7 +40,7 @@ const FavoritesPage = () => {
   const handleRemoveService = async (serviceId) => {
     try {
       await userService.removeFavoriteService(serviceId);
-      load();
+      reload();
     } catch {
       toast.error("Failed to remove");
     }
@@ -55,6 +62,8 @@ const FavoritesPage = () => {
       <div className="mt-6">
         {loading ? (
           <Spinner label="Loading favorites..." />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={reload} />
         ) : tab === "services" ? (
           favorites.services.length === 0 ? (
             <EmptyState icon={Heart} title="No favorite services." />

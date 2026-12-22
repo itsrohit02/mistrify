@@ -12,13 +12,13 @@ import cloudinary from "../config/cloudinary.js";
 
 // GET /api/admin/dashboard
 export const getDashboardStats = asyncHandler(async (req, res) => {
-  const [totalUsers, totalWorkers, totalBookings, completedBookings, paidBookings, pendingVerifications] =
+  const [totalUsers, totalWorkers, totalBookings, completedBookings, totalPayments, pendingVerifications] =
     await Promise.all([
       User.countDocuments({ role: "user" }),
       User.countDocuments({ role: "worker" }),
       Booking.countDocuments(),
-      Booking.countDocuments({ status: "completed" }),
       Booking.countDocuments({ status: "paid" }),
+      Booking.countDocuments({ isPaid: true }),
       WorkerProfile.countDocuments({ verificationStatus: "pending" }),
     ]);
 
@@ -35,7 +35,8 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
         totalWorkers,
         totalBookings,
         completedBookings,
-        paidBookings,
+        paidBookings: completedBookings,
+        totalPayments,
         pendingVerifications,
         totalRevenue: revenueAgg[0]?.total || 0,
       },

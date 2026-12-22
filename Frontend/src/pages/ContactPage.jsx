@@ -64,7 +64,7 @@ const ContactPage = () => {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-dark">We’re here to help</p>
         <h1 className="mt-3 text-3xl font-700 text-ink-900 sm:text-4xl">Contact & support</h1>
         <p className="mt-3 text-sm leading-6 text-ink-600">
-          Have a question about a booking or need help using CraftMIgo? Reach out through the contact options below.
+          Have a question about a booking or need help using Mistrify? Reach out through the contact options below.
         </p>
       </header>
 
@@ -115,7 +115,7 @@ const ContactPage = () => {
                       href={contact.socialLinks[key]}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`CraftMIgo on ${label}`}
+                      aria-label={`Mistrify on ${label}`}
                       className="rounded-full border border-white/20 p-2.5 text-white transition-colors hover:bg-white/10 hover:text-amber-light"
                     >
                       <Icon size={18} />
@@ -150,9 +150,9 @@ const ContactPage = () => {
         <div className="flex items-start gap-3">
           <MessageSquareText size={22} className="mt-1 shrink-0 text-amber-dark" aria-hidden="true" />
           <div>
-            <h2 id="feedback-heading" className="text-xl font-700 text-ink-900">Share feedback to CraftMigo</h2>
+            <h2 id="feedback-heading" className="text-xl font-700 text-ink-900">Share feedback to Mistrify</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-600"> 
-              Share feedback or report a concern about CraftMIgo. Only the CraftMigo team can view submissions; they are
+              Share feedback or report a concern about Mistrify. Only the Mistrify team can view submissions; they are
               not published publicly.
             </p>
           </div>

@@ -30,16 +30,9 @@ const AdminPaymentsPage = () => {
 
   if (loading) return <Spinner label="Loading payments..." />;
 
-  const total = payments.reduce((sum, p) => sum + p.price, 0);
-
   return (
     <div>
       <h1 className="text-2xl font-700">Payments</h1>
-
-      <div className="mt-5 card p-5 bg-ink-900 text-white max-w-xs">
-        <p className="text-sm text-white/60">Total Collected</p>
-        <p className="mt-1 text-2xl font-700">₹{total}</p>
-      </div>
 
       <div className="mt-6">
         {error ? (

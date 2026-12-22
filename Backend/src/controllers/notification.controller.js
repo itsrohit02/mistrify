@@ -2,6 +2,32 @@ import asyncHandler from "../utils/asyncHandler.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import Notification from "../models/notification.model.js";
+import LocationAlert from "../models/locationAlert.model.js";
+import { normalizeLocation, normalizePincode } from "../services/location.service.js";
+
+export const createLocationAlert = asyncHandler(async (req, res) => {
+  if (req.user.role !== "user") throw new ApiError(403, "Only customers can create location alerts");
+  const { location = "", city = "", area = "", pincode = "" } = req.body;
+  if (!normalizeLocation(location) && !normalizeLocation(city) && !normalizeLocation(area) && !normalizePincode(pincode)) {
+    throw new ApiError(400, "A location, city, area, or pincode is required");
+  }
+
+  const alert = await LocationAlert.findOneAndUpdate(
+    {
+      recipient: req.user._id,
+      location: normalizeLocation(location),
+      city: normalizeLocation(city),
+      area: normalizeLocation(area),
+      pincode: normalizePincode(pincode),
+    },
+    { isActive: true },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, { alert }, "You will be notified when a worker joins"));
+});
 
 export const getMyNotifications = asyncHandler(async (req, res) => {
   const notifications = await Notification.find({

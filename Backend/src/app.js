@@ -53,7 +53,7 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 app.get("/api/health", (req, res) => {
-  res.status(200).json({ success: true, message: "CraftMIgo API is running" });
+  res.status(200).json({ success: true, message: "Mistrify API is running" });
 });
 
 app.use("/api/auth", authRoutes);

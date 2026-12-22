@@ -118,10 +118,15 @@ const ServiceDetailsPage = () => {
             </span>
           </p>
 
-          {!isOwnService && (!isAuthenticated || ['user', 'worker'].includes(user?.role)) && (
+          {!isOwnService && service.workerIsAvailable && (!isAuthenticated || ['user', 'worker'].includes(user?.role)) && (
             <button onClick={handleBook} className="btn-primary w-full mt-4">
               Book This Service
             </button>
+          )}
+          {!isOwnService && !service.workerIsAvailable && (
+            <p className="mt-4 rounded-lg bg-ink-50 p-3 text-sm text-ink-600">
+              This worker is currently unavailable for new bookings.
+            </p>
           )}
           <button onClick={handleFavorite} className="btn-outline w-full mt-2">
             Add to Favorites

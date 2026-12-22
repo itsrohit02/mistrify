@@ -3,24 +3,32 @@ import { CalendarCheck } from "lucide-react";
 import { adminService } from "../../api/misc.service";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { Spinner, EmptyState } from "../../components/ui/States";
+import { useSearchParams } from "react-router-dom";
 
 const AdminBookingsPage = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchParams] = useSearchParams();
+  const status = searchParams.get("status") || "";
 
   useEffect(() => {
     adminService
-      .listBookings()
+      .listBookings(status ? { status } : {})
       .then((res) => setBookings(res.data.bookings))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [status]);
 
   if (loading) return <Spinner label="Loading bookings..." />;
 
   return (
     <div>
       <h1 className="text-2xl font-700">Bookings</h1>
+      {status && (
+        <p className="mt-2 text-sm text-ink-400">
+          Showing {status === "paid" ? "paid/completed" : status} bookings
+        </p>
+      )}
 
       <div className="mt-6">
         {bookings.length === 0 ? (

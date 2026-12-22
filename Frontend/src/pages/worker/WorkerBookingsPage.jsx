@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 import { CalendarCheck } from "lucide-react";
 import { bookingService } from "../../api/booking.service";
 import StatusBadge from "../../components/ui/StatusBadge";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const TABS = [
   { key: "", label: "All" },
@@ -18,21 +18,34 @@ const TABS = [
 const WorkerBookingsPage = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedStatus = searchParams.get("status") || "";
   const tab = TABS.some((item) => item.key === requestedStatus) ? requestedStatus : "";
 
-  useEffect(() => {
+  const load = useCallback(() => {
     bookingService
       .getWorkerBookings(tab ? { status: tab } : {})
-      .then((res) => setBookings(res.data.bookings))
-      .catch(() => setBookings([]))
+      .then((res) => setBookings(res.data.bookings || []))
+      .catch((error) => {
+        setBookings([]);
+        setLoadError(error.response?.data?.message || "Failed to load bookings.");
+      })
       .finally(() => setLoading(false));
   }, [tab]);
+
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const selectTab = (nextTab) => {
     if (nextTab === tab) return;
     setLoading(true);
+    setLoadError("");
     const nextParams = new URLSearchParams(searchParams);
     if (nextTab) nextParams.set("status", nextTab);
     else nextParams.delete("status");
@@ -60,6 +73,8 @@ const WorkerBookingsPage = () => {
       <div className="mt-6">
         {loading ? (
           <Spinner label="Loading bookings..." />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={retryLoad} />
         ) : bookings.length === 0 ? (
           <EmptyState icon={CalendarCheck} title="No bookings in this category." />
         ) : (

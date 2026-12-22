@@ -35,7 +35,7 @@ const LoginPage = () => {
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-md flex-col justify-center px-4 py-12">
       <h1 className="text-2xl font-700">Welcome back</h1>
-      <p className="mt-1 text-sm text-ink-400">Log in to continue to CraftMIgo.</p>
+      <p className="mt-1 text-sm text-ink-400">Log in to continue to Mistrify.</p>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-4">
         <div>

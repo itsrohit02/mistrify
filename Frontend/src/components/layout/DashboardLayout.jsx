@@ -1,13 +1,20 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "sonner";
-import { LogOut } from "lucide-react";
+import { ArrowLeft, LogOut } from "lucide-react";
 import Navbar from "./Navbar";
 import MobileBottomNav from "./MobileBottomNav";
 
 const DashboardLayout = ({ links, title }) => {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const dashboardPath = {
+    Customer: "/dashboard",
+    Worker: "/worker/dashboard",
+    Admin: "/admin/dashboard",
+  }[title];
+  const isDashboardHome = location.pathname === dashboardPath;
 
   const handleLogout = async () => {
     await logout();
@@ -79,6 +86,12 @@ const DashboardLayout = ({ links, title }) => {
 
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <main className="min-h-full p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
+            {!isDashboardHome && (
+              <Link to={dashboardPath} className="btn-ghost mb-4 gap-2">
+                <ArrowLeft size={16} />
+                Back
+              </Link>
+            )}
             <Outlet />
           </main>
         </div>

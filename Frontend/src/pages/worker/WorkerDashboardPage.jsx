@@ -1,29 +1,36 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { ClipboardList, Wallet, Star, ShieldCheck } from "lucide-react";
 import { workerService } from "../../api/worker.service";
 import { bookingService } from "../../api/booking.service";
 import StatusBadge from "../../components/ui/StatusBadge";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const WorkerDashboardPage = () => {
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [toggling, setToggling] = useState(false);
 
-  const load = () => {
+  const load = useCallback(() => {
     Promise.all([workerService.getMyProfile(), bookingService.getWorkerBookings({ status: "pending" })])
       .then(([profileRes, bookingsRes]) => {
         setProfile(profileRes.data.profile);
-        setRequests(bookingsRes.data.bookings.slice(0, 5));
+        setRequests((bookingsRes.data.bookings || []).slice(0, 5));
       })
-      .catch(() => toast.error("Failed to load dashboard"))
+      .catch((error) => setLoadError(error.response?.data?.message || "Failed to load dashboard."))
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const handleToggle = async () => {
     setToggling(true);
@@ -39,6 +46,7 @@ const WorkerDashboardPage = () => {
   };
 
   if (loading) return <Spinner label="Loading dashboard..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={retryLoad} />;
   if (!profile) return null;
 
   if (!profile.isSetupComplete) {

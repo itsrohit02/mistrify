@@ -15,7 +15,7 @@ export const verifyJWT = asyncHandler(async (req, _res, next) => {
   let decoded;
   try {
     decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
-  } catch (err) {
+  } catch {
     throw new ApiError(401, "Invalid or expired access token");
   }
 

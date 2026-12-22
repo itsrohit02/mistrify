@@ -39,7 +39,7 @@ const SignupPage = () => {
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-md flex-col justify-center px-4 py-12">
       <h1 className="text-2xl font-700">Create your account</h1>
-      <p className="mt-1 text-sm text-ink-400">Join CraftMIgo as a customer or worker.</p>
+      <p className="mt-1 text-sm text-ink-400">Join Mistrify as a customer or worker.</p>
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <button

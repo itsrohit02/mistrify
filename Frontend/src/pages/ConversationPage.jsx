@@ -272,7 +272,7 @@ const ConversationPage = () => {
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full max-w-4xl flex-col bg-white px-0 sm:h-[calc(100dvh-2rem)] sm:px-4 sm:py-4">
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden border-y border-ink-100 bg-[#f3f1ed] sm:rounded-2xl sm:border sm:shadow-sm">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden border-y border-ink-100 bg-canvas-soft sm:rounded-2xl sm:border sm:shadow-sm">
         <header className="z-10 flex shrink-0 items-center gap-3 border-b border-ink-100 bg-white px-3 py-3 sm:px-5">
           <Link
             to="/messages"
@@ -298,7 +298,7 @@ const ConversationPage = () => {
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink-900">{otherParticipant?.name || "Conversation"}</p>
-            <p className={`truncate text-xs ${isTyping ? "font-medium text-emerald-700" : "text-ink-500"}`}>
+            <p className={`truncate text-xs ${isTyping ? "font-medium text-brand-dark" : "text-ink-500"}`}>
               {isTyping
                 ? "typing…"
                 : socketConnected
@@ -307,8 +307,8 @@ const ConversationPage = () => {
             </p>
           </div>
           {socketConnected && chatJoined && (
-            <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 sm:flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="hidden items-center gap-1.5 rounded-full bg-moss-light px-2.5 py-1 text-[11px] font-medium text-moss sm:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-moss" />
               Live chat
             </span>
           )}
@@ -362,7 +362,7 @@ const ConversationPage = () => {
                       <div
                         className={`max-w-[88%] rounded-2xl px-3.5 pb-1.5 pt-2.5 text-sm shadow-sm sm:max-w-[75%] ${
                           isMine
-                            ? "rounded-br-md bg-[#d9fdd3] text-ink-900"
+                            ? "rounded-br-md bg-brand-light text-ink-900"
                             : "rounded-bl-md bg-white text-ink-900"
                         }`}
                       >
@@ -421,7 +421,7 @@ const ConversationPage = () => {
             disabled={sending || !text.trim()}
             type="submit"
             aria-label="Send message"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-ink-200"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-ink-200"
           >
             <Send size={16} />
           </button>

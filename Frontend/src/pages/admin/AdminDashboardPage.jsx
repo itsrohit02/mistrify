@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Users, Briefcase, CalendarCheck, Wallet, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { adminService } from "../../api/misc.service";
 import { Spinner, ErrorState } from "../../components/ui/States";
+import { Link } from "react-router-dom";
 
 const AdminDashboardPage = () => {
   const [stats, setStats] = useState(null);
@@ -33,12 +34,12 @@ const AdminDashboardPage = () => {
   if (!stats) return <ErrorState onRetry={load} />;
 
   const cards = [
-    { icon: Users, label: "Customers", value: stats.totalUsers },
-    { icon: Briefcase, label: "Workers", value: stats.totalWorkers },
-    { icon: CalendarCheck, label: "Total Bookings", value: stats.totalBookings },
-    { icon: CheckCircle2, label: "Completed", value: stats.completedBookings },
-    { icon: Wallet, label: "Total Revenue", value: `₹${stats.totalRevenue}` },
-    { icon: ShieldAlert, label: "Pending Verifications", value: stats.pendingVerifications },
+    { icon: Users, label: "Customers", value: stats.totalUsers, to: "/admin/users" },
+    { icon: Briefcase, label: "Workers", value: stats.totalWorkers, to: "/admin/workers?tab=all" },
+    { icon: CalendarCheck, label: "Bookings", value: stats.totalBookings, to: "/admin/bookings" },
+    { icon: CheckCircle2, label: "Completed", value: stats.completedBookings, to: "/admin/bookings?status=paid" },
+    { icon: Wallet, label: "Payment", value: stats.totalPayments, to: "/admin/payments" },
+    { icon: ShieldAlert, label: "Pending Verifications", value: stats.pendingVerifications, to: "/admin/workers?tab=pending" },
   ];
 
   return (
@@ -47,11 +48,11 @@ const AdminDashboardPage = () => {
 
       <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-4">
         {cards.map((c) => (
-          <div key={c.label} className="card p-5">
+          <Link key={c.label} to={c.to} className="card p-5 transition-colors hover:border-brand">
             <c.icon size={18} className="text-amber-dark" />
             <p className="mt-2 text-xl font-700 text-ink-900">{c.value}</p>
             <p className="text-xs text-ink-400">{c.label}</p>
-          </div>
+          </Link>
         ))}
       </div>
     </div>

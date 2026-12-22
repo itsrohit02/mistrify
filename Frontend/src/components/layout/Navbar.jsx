@@ -127,8 +127,8 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-40 border-b border-ink-100 bg-canvas-soft/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link to="/" className="shrink-0" aria-label="CraftMIgo home">
-          <img src={logo} alt="CraftMIgo" className="h-10 w-auto object-contain" />
+        <Link to="/" className="shrink-0" aria-label="Mistrify home">
+          <img src={logo} alt="Mistrify" className="h-10 w-auto object-contain" />
         </Link>
 
         <nav ref={navRef} className="relative hidden md:flex items-center gap-6 text-sm font-medium text-ink-600">

@@ -1,24 +1,34 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { Plus, X, Image as ImageIcon } from "lucide-react";
 import { workerService } from "../../api/worker.service";
-import { Spinner, EmptyState } from "../../components/ui/States";
+import { ErrorState, Spinner, EmptyState } from "../../components/ui/States";
 
 const PortfolioPage = () => {
   const [portfolio, setPortfolio] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
 
-  const load = () => {
+  const load = useCallback(() => {
     workerService
       .getMyProfile()
       .then((res) => setPortfolio(res.data.profile.portfolio || []))
-      .catch(() => toast.error("Failed to load portfolio"))
+      .catch((error) => {
+        setPortfolio([]);
+        setLoadError(error.response?.data?.message || "Failed to load portfolio.");
+      })
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(load, [load]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    load();
+  };
 
   const handleUpload = async (e) => {
     const file = e.target.files[0];
@@ -29,6 +39,8 @@ const PortfolioPage = () => {
     try {
       await workerService.addPortfolioItem(formData);
       toast.success("Photo added");
+      setLoading(true);
+      setLoadError("");
       load();
     } catch (err) {
       toast.error(err.response?.data?.message || "Upload failed");
@@ -47,6 +59,7 @@ const PortfolioPage = () => {
   };
 
   if (loading) return <Spinner label="Loading portfolio..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={retryLoad} />;
 
   return (
     <div>
